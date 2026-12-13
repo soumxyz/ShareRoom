@@ -94,7 +94,7 @@ export const RoomOptions = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 4 }}
             transition={{ type: "spring", stiffness: 340, damping: 28 }}
-            className="w-full max-w-[340px] sm:max-w-[440px] flex flex-col items-center relative"
+            className="w-full max-w-[360px] sm:max-w-[440px] px-1 sm:px-0 flex flex-col items-center relative"
           >
             <div className="w-full flex items-center gap-2.5 sm:gap-3 select-none">
               {/* Room Code Display + Copy Pill */}
@@ -137,7 +137,7 @@ export const RoomOptions = ({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="flex flex-col sm:flex-row items-center gap-3.5 sm:gap-5 w-full sm:w-auto"
+            className="flex flex-col sm:flex-row items-center gap-3.5 sm:gap-5 w-full max-w-[360px] sm:max-w-none sm:w-auto px-1 sm:px-0"
           >
             {/* Create Room Action Button (no arrow) */}
             <GlassActionButton
@@ -181,7 +181,7 @@ export const RoomOptions = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 4 }}
             transition={{ type: "spring", stiffness: 340, damping: 28 }}
-            className="w-full max-w-[340px] sm:max-w-[440px] flex flex-col items-center relative"
+            className="w-full max-w-[360px] sm:max-w-[440px] px-1 sm:px-0 flex flex-col items-center relative"
           >
             <form
               onSubmit={handleJoin}
@@ -231,7 +231,7 @@ export const RoomOptions = ({
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  className="absolute -bottom-6 text-xs sm:text-sm text-red-400 font-medium tracking-tight whitespace-nowrap"
+                  className="absolute -bottom-7 text-xs sm:text-sm text-red-400 font-medium tracking-tight text-center max-w-full px-2"
                 >
                   {error}
                 </motion.p>

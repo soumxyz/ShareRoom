@@ -123,15 +123,15 @@ export const ChatInput = ({
   const isSendingFile = fileProgress !== null;
 
   return (
-    <div className="py-2 sm:py-3">
+    <div className="py-1.5 sm:py-3">
 
       {/* Code Mode Pill Popup - Portaled to top of window */}
       {typeof document !== 'undefined' && createPortal(
         <div 
-          className={`fixed top-[84px] left-1/2 transform -translate-x-1/2 z-[9999] transition-all duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${showCodePopup ? 'translate-y-0 opacity-100 scale-100' : '-translate-y-8 opacity-0 scale-95 pointer-events-none'}`}
+          className={`fixed top-[74px] sm:top-[84px] left-1/2 transform -translate-x-1/2 z-[9999] transition-all duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${showCodePopup ? 'translate-y-0 opacity-100 scale-100' : '-translate-y-8 opacity-0 scale-95 pointer-events-none'}`}
         >
           <div
-            className="rounded-full bg-[#2b2b30]/80 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.14] shadow-[0_8px_28px_rgba(0,0,0,0.35)] px-[20px] py-[10px] text-[14px] text-white flex items-center gap-[8px]"
+            className="rounded-full bg-[#2b2b30]/85 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.14] shadow-[0_8px_28px_rgba(0,0,0,0.35)] px-4 sm:px-[20px] py-2 sm:py-[10px] text-[13px] sm:text-[14px] text-white flex items-center gap-[8px] whitespace-nowrap"
             style={{
               fontWeight: 500,
               fontFamily: 'var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif',
@@ -168,22 +168,22 @@ export const ChatInput = ({
 
       {/* Pasted image preview */}
       {pastedImage && !isSendingFile && (
-        <div className="mb-2 p-2 bg-mono-200 rounded-lg">
+        <div className="mb-2 p-2.5 bg-white/[0.06] backdrop-blur-2xl border border-white/[0.11] rounded-2xl">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-mono-600">Image ready to send</span>
-            <Button size="sm" variant="ghost" onClick={() => setPastedImage(null)} className="h-6 w-6 p-0">
+            <span className="text-xs text-white/70">Image ready to send</span>
+            <Button size="sm" variant="ghost" onClick={() => setPastedImage(null)} className="h-6 w-6 p-0 text-white/60 hover:text-white hover:bg-white/10 rounded-full">
               <X className="w-3.5 h-3.5" />
             </Button>
           </div>
           <img
             src={URL.createObjectURL(pastedImage)}
             alt="Pasted screenshot"
-            className="max-w-full max-h-32 rounded object-contain"
+            className="max-w-full max-h-32 rounded-xl object-contain"
           />
         </div>
       )}
 
-      <div className="flex items-end gap-3 w-full pb-2">
+      <div className="flex items-end gap-2 sm:gap-3 w-full pb-1 sm:pb-2">
         <input
           ref={fileInputRef}
           type="file"
@@ -196,12 +196,12 @@ export const ChatInput = ({
           onClick={() => fileInputRef.current?.click()}
           disabled={disabled || isSendingFile}
           aria-label="Attach file"
-          className="shrink-0 h-[46px] w-[46px] rounded-full bg-white/[0.06] hover:bg-white/[0.11] active:scale-95 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.11] shadow-[0_8px_28px_rgba(0,0,0,0.35)] text-white flex items-center justify-center transition-colors duration-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+          className="shrink-0 h-[44px] w-[44px] sm:h-[46px] sm:w-[46px] rounded-full bg-white/[0.06] hover:bg-white/[0.11] active:scale-95 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.11] shadow-[0_8px_28px_rgba(0,0,0,0.35)] text-white flex items-center justify-center transition-colors duration-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
           <Plus className="w-5 h-5 text-white" strokeWidth={2.2} />
         </button>
 
-        <form onSubmit={handleSubmit} className="flex-1 flex items-end gap-3 min-w-0">
+        <form onSubmit={handleSubmit} className="flex-1 flex items-end gap-2 sm:gap-3 min-w-0">
           <div
             className={cn(
               'flex-1 flex flex-col min-w-0 backdrop-blur-2xl backdrop-saturate-150 border shadow-[0_8px_28px_rgba(0,0,0,0.35)] transition-colors duration-200',
@@ -244,7 +244,7 @@ export const ChatInput = ({
                 placeholder={codeMode ? 'Paste or write code...' : 'Message...'}
                 disabled={disabled || isSendingFile}
                 className={cn(
-                  'flex-1 relative z-10 min-h-[46px] max-h-[160px] py-[13px] pl-5 pr-2 resize-none bg-transparent text-white outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 border-0 text-[15px] leading-5',
+                  'flex-1 relative z-10 min-h-[44px] sm:min-h-[46px] max-h-[160px] py-[12px] sm:py-[13px] pl-4 sm:pl-5 pr-1 sm:pr-2 resize-none bg-transparent text-white outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 border-0 text-[15px] leading-5',
                   isExpanded ? 'overflow-y-auto' : 'overflow-hidden',
                   codeMode
                     ? 'font-mono placeholder:font-mono placeholder:text-violet-200/50'
@@ -253,7 +253,7 @@ export const ChatInput = ({
                 rows={1}
                 style={{ WebkitAppearance: 'none', height: 'auto' }}
               />
-              <div className="flex items-center pr-3 py-2 shrink-0 relative z-10">
+              <div className="flex items-center pr-2.5 sm:pr-3 py-1.5 sm:py-2 shrink-0 relative z-10">
                 <Button 
                   type="button" 
                   variant="ghost" 
@@ -271,7 +271,7 @@ export const ChatInput = ({
             type="submit"
             disabled={disabled || isSendingFile || (!message.trim() && !pastedImage) || sending}
             aria-label="Send message"
-            className="shrink-0 h-[46px] w-[46px] rounded-full bg-[#8B5CF6]/75 hover:bg-[#8B5CF6]/90 active:scale-95 backdrop-blur-2xl backdrop-saturate-150 border border-violet-300/40 shadow-[0_8px_24px_rgba(0,0,0,0.35)] text-white flex items-center justify-center transition-colors duration-200 disabled:opacity-75 disabled:hover:bg-[#8B5CF6]/75 cursor-pointer disabled:cursor-not-allowed"
+            className="shrink-0 h-[44px] w-[44px] sm:h-[46px] sm:w-[46px] rounded-full bg-[#8B5CF6]/75 hover:bg-[#8B5CF6]/90 active:scale-95 backdrop-blur-2xl backdrop-saturate-150 border border-violet-300/40 shadow-[0_8px_24px_rgba(0,0,0,0.35)] text-white flex items-center justify-center transition-colors duration-200 disabled:opacity-75 disabled:hover:bg-[#8B5CF6]/75 cursor-pointer disabled:cursor-not-allowed"
           >
             {sending || isSendingFile ? <LoaderOne className="text-white h-5 w-5" /> : <ArrowUp className="w-5 h-5 text-white" strokeWidth={2.4} />}
           </button>

@@ -26,7 +26,7 @@ export const CodeBlock = ({ code, language }: CodeBlockProps) => {
   };
 
   return (
-    <div className="relative group max-w-full rounded-lg" style={{ minWidth: 0 }}>
+    <div className="relative group w-full max-w-full rounded-lg overflow-hidden" style={{ minWidth: 0 }}>
       {/* Header */}
       <div className="flex items-center justify-between px-2 sm:px-3 py-2 border-b border-gray-700" style={{ backgroundColor: '#141414' }}>
         <div className="flex items-center gap-2">

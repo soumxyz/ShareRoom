@@ -145,9 +145,9 @@ const Room = () => {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[#161618] relative overflow-hidden chatroom-geist">
-      {/* Your Content Here */}
-      <div className="h-screen flex flex-col relative z-10">
+    <div className="h-screen supports-[height:100dvh]:h-dvh w-full bg-[#161618] relative overflow-hidden chatroom-geist">
+      {/* Main flex layout keeps header and input pinned without overlapping messages */}
+      <div className="h-full flex flex-col relative z-10">
         {/* Header */}
         <RoomHeader
           roomCode={room?.code || (code ? code.toUpperCase() : '')}
@@ -165,19 +165,18 @@ const Room = () => {
           onKickUser={(id) => kickUser(id, true)}
         />
 
-        {/* Main content area with max-width */}
+        {/* Main content area */}
         <div className="flex-1 flex flex-col min-h-0">
           {/* Messages */}
           <div
             ref={messagesContainerRef}
             onScroll={throttledHandleScroll()}
-            className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 will-change-scroll"
+            className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 will-change-scroll overscroll-contain"
             style={{
               WebkitOverflowScrolling: 'touch',
-              paddingBottom: 'calc(4.5rem + env(safe-area-inset-bottom, 0px))',
             }}
           >
-            <div className="max-w-[95%] sm:max-w-[780px] mx-auto w-full px-2 sm:px-4 py-2 sm:py-4">
+            <div className="max-w-full sm:max-w-[780px] mx-auto w-full px-3 sm:px-4 py-3 sm:py-4">
               <div className="flex flex-col">
                 {!loading && messages.length === 0 && (
                   <div className="text-center py-8 sm:py-12 text-mono-500">
@@ -217,14 +216,14 @@ const Room = () => {
                     />
                   );
                 })}
-                <div ref={messagesEndRef} className="h-4" />
+                <div ref={messagesEndRef} className="h-2 sm:h-4" />
               </div>
             </div>
           </div>
 
-          {/* Input - floating at bottom */}
+          {/* Input - pinned cleanly below messages */}
           <div
-            className="fixed bottom-0 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-[95%] sm:max-w-[780px] px-2 sm:px-4"
+            className="shrink-0 z-30 w-full max-w-full sm:max-w-[780px] mx-auto px-2.5 sm:px-4"
             style={{ paddingBottom: 'calc(0.5rem + env(safe-area-inset-bottom, 0px))' }}
           >
             <ChatInput

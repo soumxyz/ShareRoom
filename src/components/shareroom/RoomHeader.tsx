@@ -59,7 +59,7 @@ export const RoomHeader = ({
 
   return (
     <header
-      className="sticky top-0 z-50 flex items-center justify-between px-6 bg-[#161618]/80 backdrop-blur-[20px] supports-[backdrop-filter]:bg-[#161618]/65"
+      className="sticky top-0 z-50 shrink-0 flex items-center justify-between px-3.5 sm:px-6 bg-[#161618]/80 backdrop-blur-[20px] supports-[backdrop-filter]:bg-[#161618]/65"
       style={{ 
         height: 'calc(64px + env(safe-area-inset-top, 0px))',
         paddingTop: 'env(safe-area-inset-top, 0px)',
@@ -67,22 +67,22 @@ export const RoomHeader = ({
       }}
     >
       {/* LEFT - Back Button */}
-      <div className="flex-1 flex justify-start">
+      <div className="flex-1 flex justify-start min-w-0">
         <GlassButton
           type="button"
           material="regular"
           onClick={onBack}
           aria-label="Leave room"
-          className="w-[36px] h-[36px] p-0"
+          className="w-[36px] h-[36px] p-0 shrink-0"
         >
           <ChevronLeft className="w-[20px] h-[20px] text-white relative z-10" strokeWidth={2} />
         </GlassButton>
       </div>
 
       {/* CENTER - Room Info */}
-      <div className="flex flex-col items-center justify-center pointer-events-none" style={fontStyle}>
+      <div className="flex flex-col items-center justify-center pointer-events-none min-w-0 max-w-[56vw] sm:max-w-[340px] px-2" style={fontStyle}>
         <h1 
-          className="text-white text-[17px] leading-tight" 
+          className="text-white text-[16px] sm:text-[17px] leading-tight truncate w-full text-center" 
           style={{ letterSpacing: '-0.04em', fontWeight: 600 }}
         >
           {roomName}
@@ -108,7 +108,7 @@ export const RoomHeader = ({
           <GlassMenuTrigger aria-label="Room options" className="w-[36px] h-[36px] px-0">
             <MoreHorizontal className="w-[20px] h-[20px] text-white" strokeWidth={2} />
           </GlassMenuTrigger>
-          <GlassMenuContent align="end" className="w-[280px]" style={fontStyle}>
+          <GlassMenuContent align="end" className="w-[min(280px,calc(100vw-1.5rem))]" style={fontStyle}>
             {/* 1. Room Code */}
             <GlassMenuItem
               onClick={copyCode}

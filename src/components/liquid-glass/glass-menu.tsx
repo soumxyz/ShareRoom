@@ -163,7 +163,7 @@ export function GlassMenu({
             open && 'border-white/20',
             alignPositionClass
           )}
-          style={contentConfig?.style}
+          style={{ maxWidth: 'calc(100vw - 24px)', ...contentConfig?.style }}
         >
           {/* Round Three-Dots Trigger */}
           <motion.button
@@ -211,7 +211,7 @@ export function GlassMenu({
               ease: [0.16, 1, 0.3, 1],
             }}
             className={cn(
-              'relative z-10 w-[280px] p-1.5 flex flex-col gap-0.5',
+              'relative z-10 w-[280px] max-w-[calc(100vw-24px)] p-1.5 flex flex-col gap-0.5',
               open ? 'pointer-events-auto' : 'pointer-events-none',
               contentConfig?.className
             )}

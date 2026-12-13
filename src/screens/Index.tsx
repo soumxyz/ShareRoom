@@ -111,7 +111,7 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen w-full relative overflow-x-hidden bg-[#0a0812] flex flex-col justify-between">
+    <div className="min-h-screen supports-[height:100dvh]:min-h-dvh w-full relative overflow-x-hidden bg-[#0a0812] flex flex-col justify-between">
       {/* Blurred Background Image */}
       <div
         aria-hidden="true"
@@ -124,7 +124,10 @@ const Index = () => {
         <div className="absolute inset-0 bg-black/20" />
       </div>
       {/* Top Bar: Back Button when not on initial step */}
-      <header className="relative z-20 w-full flex items-center justify-between px-8 sm:px-12 lg:px-16 pt-8 sm:pt-10 shrink-0 min-h-[64px]">
+      <header
+        className="relative z-20 w-full flex items-center justify-between px-4 sm:px-12 lg:px-16 pt-5 sm:pt-10 shrink-0 min-h-[56px] sm:min-h-[64px]"
+        style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top, 0px))' }}
+      >
         {step !== 'username' ? (
           <GlassButtonGroup material="clear" aria-label="Navigation">
             <GlassButtonGroupItem
@@ -141,7 +144,7 @@ const Index = () => {
       </header>
 
       {/* Main Content Area */}
-      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pt-6 sm:pt-10 pb-16 min-h-0">
+      <main className="relative z-10 flex-1 flex flex-col items-center justify-center px-4 sm:px-6 pt-4 sm:pt-10 pb-8 sm:pb-16 min-h-0">
         <div className="w-full max-w-4xl flex flex-col items-center">
           <LayoutGroup id="room-selection-flow">
             {step === 'username' ? (
@@ -154,13 +157,13 @@ const Index = () => {
                   transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                   className="w-full flex flex-col items-center"
                 >
-                  {/* H1 Heading - Scaled down nicely for desktop */}
+                  {/* H1 Heading - Responsive across small phones and desktop */}
                   <h1
-                    className="font-sans font-medium text-center tracking-[-0.06em] flex flex-col items-center select-none"
+                    className="font-sans font-medium text-center tracking-[-0.06em] flex flex-col items-center select-none max-w-full"
                     style={{
-                      fontSize: 'clamp(36px, 4.4vw, 64px)',
-                      lineHeight: '1.04',
-                      letterSpacing: '-0.06em',
+                      fontSize: 'clamp(28px, 6.2vw, 64px)',
+                      lineHeight: '1.06',
+                      letterSpacing: '-0.055em',
                     }}
                   >
                     <span className="text-white block">
@@ -173,7 +176,7 @@ const Index = () => {
 
                   {/* Gap to Body */}
                   <p
-                    className="mt-5 sm:mt-6 font-sans font-normal text-white/75 text-center max-w-[480px] mx-auto leading-relaxed px-2"
+                    className="mt-4 sm:mt-6 font-sans font-normal text-white/75 text-center max-w-[480px] mx-auto leading-relaxed px-2"
                     style={{
                       fontSize: 'clamp(14px, 1.2vw, 17px)',
                       letterSpacing: '-0.02em',
@@ -183,7 +186,7 @@ const Index = () => {
                   </p>
 
                   {/* Gap to Input */}
-                  <div className="mt-8 sm:mt-9 w-full flex justify-center px-2">
+                  <div className="mt-7 sm:mt-9 w-full flex justify-center px-1 sm:px-2">
                     <UsernameForm onSubmit={handleUsernameSubmit} initialValue={username} />
                   </div>
                 </motion.div>
@@ -197,14 +200,14 @@ const Index = () => {
                 transition={{ duration: 0.2 }}
                 className="w-full flex flex-col items-center text-center"
               >
-                <div className="select-none">
+                <div className="select-none max-w-full px-2">
                   <p className="font-sans font-normal text-white/65 text-base sm:text-lg tracking-[-0.01em]">
                     Good to see you,
                   </p>
                   <h2
-                    className="mt-1 font-sans font-medium text-white tracking-[-0.05em] leading-tight"
+                    className="mt-1 font-sans font-medium text-white tracking-[-0.05em] leading-tight max-w-full break-words"
                     style={{
-                      fontSize: 'clamp(40px, 5.2vw, 68px)',
+                      fontSize: 'clamp(32px, 5.2vw, 68px)',
                     }}
                   >
                     {username}
@@ -215,7 +218,7 @@ const Index = () => {
                 </div>
 
                 {/* Buttons Row / In-Place Morphed Pill Bar */}
-                <div className="mt-8 sm:mt-10 w-full flex justify-center">
+                <div className="mt-7 sm:mt-10 w-full flex justify-center">
                   <RoomOptions
                     onCreateRoom={handleCreateRoom}
                     onJoinRoom={handleJoinRoom}
@@ -233,7 +236,10 @@ const Index = () => {
       </main>
 
       {/* Bottom spacer to keep main centered without moving anything */}
-      <footer className="relative z-20 w-full shrink-0 min-h-[64px] pb-8 sm:pb-10 px-8 sm:px-12 lg:px-16 pointer-events-none" />
+      <footer
+        className="relative z-20 w-full shrink-0 min-h-[40px] sm:min-h-[64px] pb-4 sm:pb-10 px-4 sm:px-12 lg:px-16 pointer-events-none"
+        style={{ paddingBottom: 'max(1rem, env(safe-area-inset-bottom, 0px))' }}
+      />
     </div>
   );
 };

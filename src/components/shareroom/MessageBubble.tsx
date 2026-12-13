@@ -253,7 +253,7 @@ export const MessageBubble = ({
         </button>
       )}
 
-      <div className={`flex items-end gap-1 sm:gap-2 ${hasCode ? 'max-w-[98%] sm:max-w-[85%]' : 'max-w-[90%] sm:max-w-[75%]'} ${isOwn ? 'flex-row-reverse ml-auto' : 'flex-row mr-auto'}`}>
+      <div className={`flex items-end gap-1 sm:gap-2 ${hasCode ? 'max-w-[96%] sm:max-w-[85%]' : 'max-w-[88%] sm:max-w-[75%]'} ${isOwn ? 'flex-row-reverse ml-auto' : 'flex-row mr-auto'}`}>
         {/* Message bubble */}
         <div className="relative text-sm text-white min-w-0 w-full">
           {/* File message */}
@@ -264,7 +264,7 @@ export const MessageBubble = ({
                   <img
                     src={message.file_url}
                     alt={message.file_name || 'Shared image'}
-                    className="max-w-full max-h-[300px] sm:max-w-[300px] object-cover"
+                    className="max-w-[230px] sm:max-w-[300px] max-h-[280px] sm:max-h-[300px] object-cover"
                     style={{
                       borderRadius: '24px',
                     }}
@@ -283,7 +283,7 @@ export const MessageBubble = ({
               ) : (
                 <div className="relative max-w-full">
                   <div
-                    className={`w-[250px] sm:w-[290px] rounded-[16px] p-2 flex flex-col gap-2 ${
+                    className={`w-full min-w-[215px] max-w-[260px] sm:w-[290px] sm:max-w-[290px] rounded-[16px] p-2 flex flex-col gap-2 ${
                       isOwn ? 'bg-[#A78BFA] text-[#14121B]' : 'bg-[#E9E9EB] text-[#1D1D1F]'
                     }`}
                     style={{
@@ -424,17 +424,16 @@ export const MessageBubble = ({
                   </div>
                 ) : (
                   <div key={i} className="relative max-w-full">
-                    <div className={`px-[16px] py-[6px] flex flex-col ${isOwn ? 'bg-[#A78BFA] text-[#14121B]' : 'bg-[#E9E9EB] text-[#1D1D1F]'}`}
+                    <div className={`px-3.5 sm:px-[16px] py-[6px] flex flex-col ${isOwn ? 'bg-[#A78BFA] text-[#14121B]' : 'bg-[#E9E9EB] text-[#1D1D1F]'}`}
                          style={{
                            fontFamily: 'var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif',
                            fontWeight: 400,
-                           fontSize: '17px',
                            lineHeight: '1.35',
                            letterSpacing: '-0.01em',
                            borderRadius: '24px',
                            /* No tail margins needed */
                          }}>
-                      <p className="whitespace-pre-wrap break-words">
+                      <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15.5px] sm:text-[17px]">
                         {part.content}
                       </p>
                     </div>
@@ -451,9 +450,9 @@ export const MessageBubble = ({
             size="sm"
             variant="ghost"
             onClick={onReply}
-            className="h-6 w-6 sm:h-7 sm:w-7 p-0 text-mono-500 hover:text-mono-700 hover:bg-mono-200"
+            className="h-7 w-7 p-0 text-mono-500 hover:text-mono-700 hover:bg-mono-200"
           >
-            <Reply className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <Reply className="w-3.5 h-3.5" />
           </Button>
 
 

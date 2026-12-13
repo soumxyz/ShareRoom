@@ -5,7 +5,7 @@ export function FlipWordsDemo() {
   const words = ["Images", "Files", "Code", "Docs"];
 
   return (
-    <span className="inline-flex items-baseline justify-center whitespace-nowrap">
+    <span className="inline-flex flex-wrap sm:flex-nowrap items-baseline justify-center sm:whitespace-nowrap">
       <span>Share&nbsp;</span>
       <FlipWords words={words} duration={2400} className="text-white font-medium" />
       <span>&nbsp;instantly</span>
