@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 
 const Room = () => {
   const params = useParams<{ code: string }>();
-  const code = params.code;
+  const code = params?.code;
   const searchParams = useSearchParams();
   const router = useRouter();
   const { theme, toggleTheme } = useTheme();
