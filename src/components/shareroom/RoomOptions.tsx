@@ -2,11 +2,14 @@ import { useState, useRef, useEffect } from 'react';
 import { Plus, LogIn, ArrowRight, ArrowLeft, Loader2, Copy, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '@/integrations/supabase/client';
+import { SmoothInput } from '@/components/ui/smooth-input';
+import { GlassActionButton, GlassButton, getLiquidGlassClasses } from '@/components/liquid-glass';
+import { cn } from '@/lib/utils';
 
 interface RoomOptionsProps {
-  onCreateRoom: () => Promise<void>;
+  onCreateRoom: () => Promise<string | undefined>;
   onJoinRoom: (code: string) => void;
-  onGoToRoom: () => void;
+  onGoToRoom: (code?: string) => void;
   mode: 'choose' | 'join' | 'created';
   setMode: (mode: 'choose' | 'join' | 'created') => void;
   createdRoomCode?: string;
@@ -93,19 +96,22 @@ export const RoomOptions = ({
             transition={{ type: "spring", stiffness: 340, damping: 28 }}
             className="w-full max-w-[340px] sm:max-w-[440px] flex flex-col items-center relative"
           >
-            <div className="w-full h-[56px] sm:h-[60px] pl-6 pr-2 sm:pl-7 sm:pr-2.5 bg-white/95 hover:bg-white border border-[#dfdbce] rounded-full shadow-[0_16px_36px_-8px_rgba(0,0,0,0.08)] transition-all duration-200 flex items-center justify-between gap-2 select-none">
-              {/* Room Code Display + Copy */}
+            <div className="w-full flex items-center gap-2.5 sm:gap-3 select-none">
+              {/* Room Code Display + Copy Pill */}
               <div
                 onClick={copyCode}
-                className="flex-1 flex items-center justify-center gap-2.5 cursor-pointer group pl-2 sm:pl-3"
+                className={cn(
+                  getLiquidGlassClasses('regular', false),
+                  'flex-1 min-w-0 h-[56px] sm:h-[60px] px-5 sm:px-6 hover:bg-white/[0.06] hover:border-white/25 flex items-center justify-center gap-2.5 cursor-pointer group'
+                )}
                 title="Click to copy"
               >
-                <span className="font-mono font-semibold text-base sm:text-lg text-[#0c1524] tracking-[0.2em] sm:tracking-[0.25em]">
+                <span className="font-mono font-semibold text-base sm:text-lg text-white tracking-[0.2em] sm:tracking-[0.25em] relative z-10">
                   {createdRoomCode}
                 </span>
-                <div className="w-7 h-7 rounded-full bg-[#f4f1ea] group-hover:bg-[#eae5db] flex items-center justify-center text-[#667085] group-hover:text-[#0c1524] transition-all shrink-0 shadow-2xs">
+                <div className="w-7 h-7 rounded-full bg-white/10 group-hover:bg-white/20 border border-white/15 flex items-center justify-center text-white/75 group-hover:text-white transition-all shrink-0 relative z-10">
                   {copied ? (
-                    <Check className="w-3.5 h-3.5 text-[#2d4722]" strokeWidth="2.5" />
+                    <Check className="w-3.5 h-3.5 text-emerald-300" strokeWidth="2.5" />
                   ) : (
                     <Copy className="w-3.5 h-3.5" strokeWidth="2" />
                   )}
@@ -113,14 +119,15 @@ export const RoomOptions = ({
               </div>
 
               {/* Submit / Go to Room Arrow Button */}
-              <button
-                onClick={onGoToRoom}
+              <GlassButton
+                material="tinted"
+                onClick={() => onGoToRoom()}
                 type="button"
                 aria-label="Go to Room"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#556045] hover:bg-[#475139] active:scale-95 text-white flex items-center justify-center shadow-sm transition-all cursor-pointer shrink-0"
+                className="w-[56px] h-[56px] sm:w-[60px] sm:h-[60px] p-0 bg-white/[0.09] hover:bg-white/[0.16] shrink-0"
               >
-                <ArrowRight className="w-4 h-4 text-white" strokeWidth="2.4" />
-              </button>
+                <ArrowRight className="w-5 h-5 text-white relative z-10" strokeWidth="2.2" />
+              </GlassButton>
             </div>
           </motion.div>
         ) : mode === 'choose' ? (
@@ -132,21 +139,21 @@ export const RoomOptions = ({
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="flex flex-col sm:flex-row items-center gap-3.5 sm:gap-5 w-full sm:w-auto"
           >
-            {/* Create Room Button with Morph Layout ID */}
-            <motion.button
-              layoutId="room-morph-card"
-              layout
-              onClick={onCreateRoom}
-              disabled={loading}
-              transition={{ type: "spring", stiffness: 320, damping: 30 }}
-              className="w-full sm:w-[210px] md:w-[220px] h-[56px] sm:h-[60px] px-6 bg-[#556045] hover:bg-[#475139] active:scale-[0.98] text-white rounded-full shadow-[0_16px_36px_-8px_rgba(85,96,69,0.35)] transition-colors duration-200 flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-90 select-none group shrink-0"
+            {/* Create Room Action Button (no arrow) */}
+            <GlassActionButton
+              material="tinted"
+              pendingLabel="Creating"
+              successLabel="Created"
+              onAction={onCreateRoom}
+              onSuccessComplete={(code) => {
+                if (typeof code === 'string' && code) {
+                  onGoToRoom(code);
+                }
+              }}
+              className="w-full sm:w-[210px] md:w-[220px] h-[56px] sm:h-[60px] px-6 font-sans font-medium text-[15px] sm:text-[16px] tracking-[-0.01em] shrink-0"
             >
-              {loading && <Loader2 className="w-4 h-4 text-white animate-spin shrink-0" />}
-              <span className="font-sans font-medium text-[15px] sm:text-[16px] text-white tracking-[-0.01em]">
-                {loading ? 'Creating...' : 'Create Room'}
-              </span>
-              <ArrowRight className={`w-4 h-4 text-white/80 transition-all shrink-0 ${loading ? 'opacity-0' : 'group-hover:translate-x-0.5 group-hover:text-white'}`} strokeWidth="2.2" />
-            </motion.button>
+              Create Room
+            </GlassActionButton>
 
             {/* Join Room Button */}
             <motion.button
@@ -156,12 +163,15 @@ export const RoomOptions = ({
                 setError('');
               }}
               disabled={loading}
-              className="w-full sm:w-[210px] md:w-[220px] h-[56px] sm:h-[60px] px-6 bg-white/95 hover:bg-white active:scale-[0.98] text-[#0c1524] border border-[#dfdbce] hover:border-[#cfc9ba] rounded-full shadow-[0_12px_28px_-6px_rgba(0,0,0,0.08),0_2px_6px_rgba(0,0,0,0.03)] transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 select-none group shrink-0"
+              className={cn(
+                getLiquidGlassClasses('regular', !loading),
+                'w-full sm:w-[210px] md:w-[220px] h-[56px] sm:h-[60px] px-6 flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 select-none group shrink-0'
+              )}
             >
-              <span className="font-sans font-medium text-[15px] sm:text-[16px] text-[#0c1524] tracking-[-0.01em]">
+              <span className="font-sans font-medium text-[15px] sm:text-[16px] text-white tracking-[-0.01em] relative z-10">
                 Join Room
               </span>
-              <ArrowRight className="w-4 h-4 text-[#0c1524]/80 group-hover:translate-x-0.5 group-hover:text-[#0c1524] transition-all shrink-0" strokeWidth="2.2" />
+              <ArrowRight className="w-4 h-4 text-white/80 group-hover:translate-x-0.5 group-hover:text-white transition-all shrink-0 relative z-10" strokeWidth="2.2" />
             </motion.button>
           </motion.div>
         ) : (
@@ -175,35 +185,43 @@ export const RoomOptions = ({
           >
             <form
               onSubmit={handleJoin}
-              className="w-full h-[56px] sm:h-[60px] pl-5 pr-2 sm:pl-6 sm:pr-2.5 bg-white/95 hover:bg-white focus-within:bg-white border border-[#dfdbce] focus-within:border-[#556045]/50 rounded-full shadow-[0_16px_36px_-8px_rgba(0,0,0,0.08)] transition-all duration-200 flex items-center gap-2 select-none"
+              className="w-full flex items-center gap-2.5 sm:gap-3 select-none"
             >
-              {/* Input for Room Code */}
-              <input
-                ref={inputRef}
-                type="text"
-                value={roomCode}
-                onChange={(e) => {
-                  setRoomCode(e.target.value.toUpperCase().slice(0, 6));
-                  setError('');
-                }}
-                placeholder="Room code goes here"
-                maxLength={6}
-                className="flex-1 min-w-0 bg-transparent border-none text-[#0c1524] placeholder:text-[#9ca3af] font-mono font-medium text-base sm:text-lg tracking-[0.15em] sm:tracking-[0.2em] uppercase focus:outline-none px-1 placeholder:font-sans placeholder:normal-case placeholder:tracking-normal"
-              />
+              {/* Input Pill for Room Code */}
+              <div
+                className={cn(
+                  getLiquidGlassClasses('regular', false),
+                  'flex-1 min-w-0 h-[56px] sm:h-[60px] px-5 sm:px-6 hover:bg-white/[0.06] hover:border-white/25 focus-within:bg-white/[0.07] focus-within:border-white/35 flex items-center'
+                )}
+              >
+                <SmoothInput
+                  ref={inputRef}
+                  type="text"
+                  value={roomCode}
+                  onChange={(e) => {
+                    setRoomCode(e.target.value.toUpperCase().slice(0, 6));
+                    setError('');
+                  }}
+                  placeholder="Room code goes here"
+                  maxLength={6}
+                  className="w-full h-full bg-transparent border-none text-white placeholder:text-white/45 font-mono font-medium text-base sm:text-lg tracking-[0.15em] sm:tracking-[0.2em] uppercase focus:outline-none placeholder:font-sans placeholder:normal-case placeholder:tracking-normal relative z-10"
+                />
+              </div>
 
               {/* Submit Arrow Button */}
-              <button
+              <GlassButton
+                material="tinted"
                 type="submit"
                 disabled={loading || joining || roomCode.trim().length !== 6}
                 aria-label="Submit room code"
-                className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#556045] hover:bg-[#475139] disabled:opacity-35 disabled:hover:bg-[#556045] text-white flex items-center justify-center shadow-sm active:scale-95 transition-all cursor-pointer shrink-0"
+                className="w-[56px] h-[56px] sm:w-[60px] sm:h-[60px] p-0 bg-white/[0.09] hover:bg-white/[0.16] disabled:hover:bg-white/[0.09] shrink-0"
               >
                 {joining ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <Loader2 className="w-5 h-5 animate-spin text-white relative z-10" />
                 ) : (
-                  <ArrowRight className="w-4 h-4 text-white" strokeWidth="2.4" />
+                  <ArrowRight className="w-5 h-5 text-white relative z-10" strokeWidth="2.2" />
                 )}
-              </button>
+              </GlassButton>
             </form>
 
             {/* Error Message */}
@@ -213,7 +231,7 @@ export const RoomOptions = ({
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  className="absolute -bottom-6 text-xs sm:text-sm text-red-500 font-medium tracking-tight whitespace-nowrap"
+                  className="absolute -bottom-6 text-xs sm:text-sm text-red-400 font-medium tracking-tight whitespace-nowrap"
                 >
                   {error}
                 </motion.p>

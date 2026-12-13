@@ -1,6 +1,22 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Reply, Trash2, MoreVertical, VolumeX, UserX, ExternalLink, FileText, File, Image, Presentation, FileCode, FileType2 } from 'lucide-react';
+import {
+  Reply,
+  ExternalLink,
+  Download,
+  Eye,
+  EyeOff,
+  FileText,
+  File,
+  FileArchive,
+  FileSpreadsheet,
+  FileAudio,
+  FileVideo,
+  Network,
+  Presentation,
+  FileCode,
+  FileType2,
+} from 'lucide-react';
 import { CodeBlock } from './CodeBlock';
 import {
   DropdownMenu,
@@ -37,6 +53,24 @@ interface MessageBubbleProps {
   onScrollToMessage?: (id: string) => void;
 }
 
+const SENDER_NAME_COLORS = [
+  'text-violet-300',
+  'text-sky-300',
+  'text-emerald-300',
+  'text-amber-300',
+  'text-rose-300',
+  'text-cyan-300',
+  'text-fuchsia-300',
+];
+
+function getSenderColor(name: string) {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  }
+  return SENDER_NAME_COLORS[Math.abs(hash) % SENDER_NAME_COLORS.length];
+}
+
 export const MessageBubble = ({
   message,
   isOwn,
@@ -68,38 +102,68 @@ export const MessageBubble = ({
     minute: '2-digit',
   });
 
-  const handleOpenDataUrl = (e: React.MouseEvent<HTMLAnchorElement>, url: string | null) => {
+  const dataUrlToBlobUrl = (url: string, overrideMimeType?: string): string => {
+    const [header, base64] = url.split(',');
+    const mimeMatch = header.match(/data:([^;]+)/);
+    const mimeType = overrideMimeType || mimeMatch?.[1] || 'application/octet-stream';
+
+    const byteCharacters = atob(base64);
+    const byteNumbers = new Uint8Array(byteCharacters.length);
+    for (let i = 0; i < byteCharacters.length; i++) {
+      byteNumbers[i] = byteCharacters.charCodeAt(i);
+    }
+
+    const blob = new Blob([byteNumbers], { type: mimeType });
+    return URL.createObjectURL(blob);
+  };
+
+  const handleOpenDataUrl = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    url: string | null,
+    inlineMimeType?: string
+  ) => {
     if (!url) return;
     if (url.startsWith('data:')) {
       e.preventDefault();
       try {
-        const [header, base64] = url.split(',');
-        const mimeType = header.split(':')[1].split(';')[0];
-        
-        const byteCharacters = atob(base64);
-        const byteArrays = [];
-        
-        for (let offset = 0; offset < byteCharacters.length; offset += 512) {
-          const slice = byteCharacters.slice(offset, offset + 512);
-          const byteNumbers = new Array(slice.length);
-          for (let i = 0; i < slice.length; i++) {
-            byteNumbers[i] = slice.charCodeAt(i);
-          }
-          const byteArray = new Uint8Array(byteNumbers);
-          byteArrays.push(byteArray);
-        }
-        
-        const blob = new Blob(byteArrays, { type: mimeType });
-        const blobUrl = URL.createObjectURL(blob);
-        
+        const blobUrl = dataUrlToBlobUrl(url, inlineMimeType);
         window.open(blobUrl, '_blank');
-        
-        // Clean up object URL after a delay
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000 * 60); 
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000 * 60);
       } catch (err) {
         console.error('Failed to open file:', err);
         window.open(url, '_blank');
       }
+    }
+  };
+
+  const handleDownloadFile = async (url: string | null, fileName: string | null) => {
+    if (!url) return;
+    const downloadName = fileName || 'download';
+
+    const triggerDownload = (href: string, shouldRevoke = false) => {
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = downloadName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      if (shouldRevoke) {
+        setTimeout(() => URL.revokeObjectURL(href), 1000 * 30);
+      }
+    };
+
+    try {
+      if (url.startsWith('data:')) {
+        const blobUrl = dataUrlToBlobUrl(url);
+        triggerDownload(blobUrl, true);
+        return;
+      }
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+      triggerDownload(blobUrl, true);
+    } catch {
+      triggerDownload(url, false);
     }
   };
 
@@ -140,40 +204,54 @@ export const MessageBubble = ({
   const contentParts = parseContent(message.content);
   const hasCode = contentParts.some((p) => p.type === 'code');
 
-  const isPdf = message.file_type?.includes('pdf');
-  const isPptx = message.file_name?.endsWith('.pptx');
-  const isDocx = message.file_name?.endsWith('.docx');
-  const isIpynb = message.file_name?.endsWith('.ipynb');
-  const isTxt = message.file_name?.endsWith('.txt');
-  const isImage = message.file_type?.startsWith('image/');
+  const lowerName = (message.file_name || '').toLowerCase();
+  const isPdf = message.file_type?.includes('pdf') || lowerName.endsWith('.pdf');
+  const isPptx = lowerName.endsWith('.pptx') || lowerName.endsWith('.ppt');
+  const isDocx = lowerName.endsWith('.docx') || lowerName.endsWith('.doc');
+  const isSpreadsheet = lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls') || lowerName.endsWith('.csv');
+  const isArchive = /\.(zip|rar|7z|tar|gz|bz2|xz)$/.test(lowerName);
+  const isPkt = lowerName.endsWith('.pkt');
+  const isIpynb = lowerName.endsWith('.ipynb');
+  const isCodeFile = /\.(py|js|jsx|ts|tsx|java|c|cpp|h|hpp|cs|go|rs|rb|php|sh|sql|json|xml|yaml|yml|html|css|md)$/.test(lowerName);
+  const isAudio = message.file_type?.startsWith('audio/') || /\.(mp3|wav|ogg|m4a|flac|aac)$/.test(lowerName);
+  const isVideo = message.file_type?.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi)$/.test(lowerName);
+  const isTxt = lowerName.endsWith('.txt');
+  const isCsv = lowerName.endsWith('.csv');
+  const isTextOpenable = isTxt || isCsv || isCodeFile || isIpynb;
+  const canOpenInBrowser = isPdf || isTextOpenable || isAudio || isVideo;
+  const isImage =
+    message.file_type?.startsWith('image/') ||
+    /\.(png|jpe?g|gif|webp|svg|avif|bmp|ico)$/.test(lowerName);
 
   return (
     <div
       id={`message-${message.id}`}
-      className={`group flex flex-col ${isOwn ? 'items-end' : 'items-start'} ${isLastInGroup ? 'mb-[16px]' : 'mb-[2px]'}`}
+      className={`group flex flex-col ${isOwn ? 'items-end' : 'items-start'} ${isLastInGroup ? 'mb-4' : 'mb-2.5'}`}
     >
-      {/* Reply reference */}
-      {replyMessage && (
-        <button
-          onClick={() => onScrollToMessage?.(replyMessage.id)}
-          className={`flex items-center gap-1.5 text-xs text-mono-500 hover:text-mono-700 transition-colors mb-1 ${isOwn ? 'mr-2' : 'ml-2'}`}
-        >
-          <Reply className="w-3 h-3 shrink-0" />
-          <span className="truncate max-w-[200px] sm:max-w-[280px]">
-            Replying to {replyMessage.username}: {replyMessage.content?.slice(0, 30)}...
+      {/* Sender name on top of first message in group (WhatsApp style) */}
+      {!isOwn && isFirstInGroup && (
+        <div className="flex items-center gap-2 mb-1 ml-2">
+          <span className={`text-[12px] font-semibold tracking-[-0.01em] ${getSenderColor(message.username)}`}>
+            {message.username}
           </span>
-        </button>
-      )}
-
-      {/* Username and time - hidden to match mockup */}
-      {/*
-      {!isOwn && (
-        <div className={`flex items-center gap-2 mb-1 ml-2`}>
-          <span className="text-xs font-medium text-mono-700">{message.username}</span>
-          <span className="text-[10px] text-mono-500">{time}</span>
         </div>
       )}
-      */}
+
+      {/* Reply quote card (WhatsApp style) */}
+      {replyMessage && (
+        <button
+          type="button"
+          onClick={() => onScrollToMessage?.(replyMessage.id)}
+          className="mb-1.5 max-w-[260px] sm:max-w-[340px] rounded-[14px] bg-white/[0.07] hover:bg-white/[0.11] border border-white/10 border-l-[3px] border-l-violet-300 px-3 py-1.5 text-left transition-colors cursor-pointer"
+        >
+          <div className={`text-[11px] font-semibold truncate leading-tight ${getSenderColor(replyMessage.username)}`}>
+            {replyMessage.username}
+          </div>
+          <div className="text-[12px] text-white/65 truncate mt-0.5 leading-snug">
+            {replyMessage.content || 'Attachment'}
+          </div>
+        </button>
+      )}
 
       <div className={`flex items-end gap-1 sm:gap-2 ${hasCode ? 'max-w-[98%] sm:max-w-[85%]' : 'max-w-[90%] sm:max-w-[75%]'} ${isOwn ? 'flex-row-reverse ml-auto' : 'flex-row mr-auto'}`}>
         {/* Message bubble */}
@@ -182,7 +260,7 @@ export const MessageBubble = ({
           {message.message_type === 'file' && message.file_url && (
             <div className="space-y-2">
               {isImage ? (
-                <div className="relative max-w-full">
+                <div className="relative max-w-full group/img">
                   <img
                     src={message.file_url}
                     alt={message.file_name || 'Shared image'}
@@ -192,54 +270,130 @@ export const MessageBubble = ({
                     }}
                     loading="lazy"
                   />
-                  {/* Image filename hidden to match iMessage clean aesthetic */}
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadFile(message.file_url, message.file_name)}
+                    aria-label={`Download ${message.file_name || 'image'}`}
+                    title="Download image"
+                    className="absolute bottom-2.5 right-2.5 h-8 w-8 rounded-full bg-black/55 hover:bg-black/75 backdrop-blur-md border border-white/20 text-white flex items-center justify-center opacity-90 sm:opacity-0 sm:group-hover/img:opacity-100 transition-opacity cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
                 </div>
               ) : (
                 <div className="relative max-w-full">
-                  <div className={`px-[16px] py-[8px] flex flex-col gap-2 ${isOwn ? 'bg-[#34C759] text-white' : 'bg-[#E9E9EB] text-[#1D1D1F]'} `}
-                       style={{ 
-                         fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                         fontWeight: 400,
-                         borderRadius: '24px',
-                         /* No tail margins needed */
-                       }}>
-                  <div className="flex items-center gap-2">
-                    {isPdf ? (
-                      <FileText className={`w-4 h-4 shrink-0 ${isOwn ? 'text-white' : 'text-red-500'}`} />
-                    ) : isPptx ? (
-                      <Presentation className={`w-4 h-4 shrink-0 ${isOwn ? 'text-white' : 'text-orange-500'}`} />
-                    ) : isDocx ? (
-                      <FileType2 className={`w-4 h-4 shrink-0 ${isOwn ? 'text-white' : 'text-blue-500'}`} />
-                    ) : isIpynb ? (
-                      <FileCode className={`w-4 h-4 shrink-0 ${isOwn ? 'text-white' : 'text-yellow-600'}`} />
-                    ) : (
-                      <File className={`w-4 h-4 shrink-0 ${isOwn ? 'text-white/80' : 'text-gray-500'}`} />
-                    )}
-                    <span className={`font-mono text-[14px] leading-tight break-all ${isOwn ? 'text-white' : 'text-[#1D1D1F]'}`}>
-                      {message.file_name}
-                    </span>
-                  </div>
-
-                  <div className="flex gap-3">
-                    <a
-                      href={message.file_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => handleOpenDataUrl(e, message.file_url)}
-                      className={`flex items-center gap-1 text-[13px] hover:underline font-medium ${isOwn ? 'text-white' : 'text-[#007AFF]'}`}
+                  <div
+                    className={`w-[250px] sm:w-[290px] rounded-[16px] p-2 flex flex-col gap-2 ${
+                      isOwn ? 'bg-[#A78BFA] text-[#14121B]' : 'bg-[#E9E9EB] text-[#1D1D1F]'
+                    }`}
+                    style={{
+                      fontFamily: 'var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif',
+                    }}
+                  >
+                    {/* Inner WhatsApp-style document card */}
+                    <div
+                      className={`rounded-[11px] px-3 py-2.5 flex items-center gap-3 ${
+                        isOwn ? 'bg-black/[0.08]' : 'bg-black/[0.06]'
+                      }`}
                     >
-                      <ExternalLink className="w-3 h-3" />
-                      Open
-                    </a>
-                    {(isPdf || isTxt) && (
-                      <button
-                        onClick={() => setShowPdfViewer(!showPdfViewer)}
-                        className={`text-xs ${isOwn ? 'text-white/70 hover:text-white/90' : 'text-gray-500 hover:text-gray-700'}`}
+                      <div
+                        className={`w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 ${
+                          isOwn ? 'bg-white/45' : 'bg-white/80'
+                        }`}
                       >
-                        {showPdfViewer ? 'Hide' : 'Preview'}
+                        {isPdf ? (
+                          <FileText className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-red-500'}`} />
+                        ) : isPptx ? (
+                          <Presentation className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-orange-500'}`} />
+                        ) : isDocx ? (
+                          <FileType2 className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-blue-500'}`} />
+                        ) : isSpreadsheet ? (
+                          <FileSpreadsheet className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-emerald-600'}`} />
+                        ) : isArchive ? (
+                          <FileArchive className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-amber-600'}`} />
+                        ) : isPkt ? (
+                          <Network className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-cyan-600'}`} />
+                        ) : isIpynb || isCodeFile ? (
+                          <FileCode className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-yellow-600'}`} />
+                        ) : isAudio ? (
+                          <FileAudio className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-purple-600'}`} />
+                        ) : isVideo ? (
+                          <FileVideo className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-pink-600'}`} />
+                        ) : (
+                          <File className={`w-5 h-5 ${isOwn ? 'text-[#14121B]' : 'text-gray-600'}`} />
+                        )}
+                      </div>
+
+                      <div className="min-w-0 flex-1">
+                        <div
+                          className={`text-[13.5px] font-medium leading-snug line-clamp-2 break-words ${
+                            isOwn ? 'text-[#14121B]' : 'text-[#1D1D1F]'
+                          }`}
+                        >
+                          {message.file_name}
+                        </div>
+                        <div
+                          className={`text-[11px] uppercase tracking-wide mt-0.5 ${
+                            isOwn ? 'text-[#14121B]/70' : 'text-[#6E6E73]'
+                          }`}
+                        >
+                          {lowerName.includes('.') ? `${lowerName.split('.').pop()} • Document` : 'Document'}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* WhatsApp-style full-width bottom action buttons */}
+                    <div className="flex items-center gap-1.5">
+                      {canOpenInBrowser && (
+                        <a
+                          href={message.file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) =>
+                            handleOpenDataUrl(
+                              e,
+                              message.file_url,
+                              isTextOpenable ? 'text/plain;charset=utf-8' : undefined
+                            )
+                          }
+                          className={`flex-1 h-8 rounded-[10px] flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors ${
+                            isOwn
+                              ? 'bg-black/[0.08] hover:bg-black/[0.14] text-[#14121B]'
+                              : 'bg-black/[0.06] hover:bg-black/[0.11] text-[#1D1D1F]'
+                          }`}
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Open</span>
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadFile(message.file_url, message.file_name)}
+                        className={`flex-1 h-8 rounded-[10px] flex items-center justify-center gap-1.5 text-[13px] font-medium transition-colors cursor-pointer ${
+                          isOwn
+                            ? 'bg-black/[0.13] hover:bg-black/[0.20] text-[#14121B]'
+                            : 'bg-[#A78BFA]/25 hover:bg-[#A78BFA]/35 text-[#5B21B6]'
+                        }`}
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Download</span>
                       </button>
-                    )}
-                  </div>
+                      {(isPdf || isTxt) && (
+                        <button
+                          type="button"
+                          onClick={() => setShowPdfViewer(!showPdfViewer)}
+                          aria-label={showPdfViewer ? 'Hide preview' : 'Preview file'}
+                          title={showPdfViewer ? 'Hide preview' : 'Preview'}
+                          className={`h-8 w-8 rounded-[10px] flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                            isOwn
+                              ? 'bg-black/[0.08] hover:bg-black/[0.14] text-[#14121B]'
+                              : 'bg-black/[0.06] hover:bg-black/[0.11] text-[#1D1D1F]'
+                          }`}
+                        >
+                          {showPdfViewer ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      )}
+                    </div>
 
                   {showPdfViewer && isPdf && (
                     <iframe
@@ -270,10 +424,10 @@ export const MessageBubble = ({
                   </div>
                 ) : (
                   <div key={i} className="relative max-w-full">
-                    <div className={`px-[16px] py-[6px] flex flex-col ${isOwn ? 'bg-[#34C759] text-white' : 'bg-[#E9E9EB] text-[#1D1D1F]'}`}
+                    <div className={`px-[16px] py-[6px] flex flex-col ${isOwn ? 'bg-[#A78BFA] text-[#14121B]' : 'bg-[#E9E9EB] text-[#1D1D1F]'}`}
                          style={{
-                           fontFamily: '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-                         fontWeight: 400,
+                           fontFamily: 'var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif',
+                           fontWeight: 400,
                            fontSize: '17px',
                            lineHeight: '1.35',
                            letterSpacing: '-0.01em',

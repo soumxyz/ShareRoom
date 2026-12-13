@@ -4,7 +4,7 @@ export default function NotFound() {
   return (
     <div
       className="min-h-screen w-full relative overflow-hidden bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: "url('/bg-image.png')" }}
+      style={{ backgroundImage: "url('/bg-image.webp')" }}
     >
       <div className="relative z-10 flex min-h-screen items-center justify-center">
         <div className="text-center">

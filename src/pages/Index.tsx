@@ -8,6 +8,7 @@ import { FlipWordsDemo } from '@/components/ui/flip-words-demo';
 import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft } from 'lucide-react';
 import { AnimatePresence, motion, LayoutGroup } from 'framer-motion';
+import { GlassButtonGroup, GlassButtonGroupItem } from '@/components/liquid-glass';
 
 
 type Step = 'username' | 'options';
@@ -52,12 +53,12 @@ const Index = () => {
     }
   };
 
-  const handleCreateRoom = async () => {
+  const handleCreateRoom = async (): Promise<string | undefined> => {
     setLoading(true);
     try {
       const fingerprint = await getFingerprint();
       const code = generateRoomCode();
-      
+
       const { data: newRoom, error } = await supabase
         .from('rooms')
         .insert({
@@ -71,9 +72,19 @@ const Index = () => {
       if (error) throw error;
 
       setRoomCode(newRoom.code);
-      setOptionsMode('created');
+      try {
+        sessionStorage.setItem(
+          `shareroom_room_${newRoom.code}`,
+          JSON.stringify({ room: newRoom, fingerprint })
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      router.prefetch(`/room/${newRoom.code}?username=${encodeURIComponent(username)}`);
+      return newRoom.code;
     } catch (err) {
       console.error('Failed to create room:', err);
+      throw err;
     } finally {
       setLoading(false);
     }
@@ -83,8 +94,9 @@ const Index = () => {
     router.push(`/room/${code}?username=${encodeURIComponent(username)}`);
   };
 
-  const handleGoToRoom = () => {
-    router.push(`/room/${roomCode}?username=${encodeURIComponent(username)}`);
+  const handleGoToRoom = (codeOverride?: string) => {
+    const targetCode = codeOverride || roomCode;
+    router.push(`/room/${targetCode}?username=${encodeURIComponent(username)}`);
   };
 
   const handleBack = () => {
@@ -99,23 +111,30 @@ const Index = () => {
   };
 
   return (
-    <div
-      className="min-h-screen w-full relative overflow-x-hidden bg-cover bg-center bg-no-repeat flex flex-col justify-between"
-      style={{ backgroundImage: "url('/bg-image.png')" }}
-    >
+    <div className="min-h-screen w-full relative overflow-x-hidden bg-[#0a0812] flex flex-col justify-between">
+      {/* Blurred Background Image */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 z-0 overflow-hidden pointer-events-none"
+      >
+        <div
+          className="w-full h-full bg-cover bg-center bg-no-repeat scale-105 blur-sm"
+          style={{ backgroundImage: "url('/bg-image.webp')" }}
+        />
+        <div className="absolute inset-0 bg-black/20" />
+      </div>
       {/* Top Bar: Back Button when not on initial step */}
       <header className="relative z-20 w-full flex items-center justify-between px-8 sm:px-12 lg:px-16 pt-8 sm:pt-10 shrink-0 min-h-[64px]">
         {step !== 'username' ? (
-          <button
-            onClick={handleBack}
-            aria-label="Go back"
-            className="flex items-center gap-2 text-[#0c1524] hover:text-[#475467] active:scale-95 transition-all cursor-pointer font-sans font-medium text-sm sm:text-base group select-none"
-          >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#f7f5ef] hover:bg-[#eeebe3] flex items-center justify-center shadow-sm transition-all group-hover:-translate-x-0.5">
-              <ArrowLeft className="w-4 h-4 text-[#0c1524]" strokeWidth="2.2" />
-            </div>
-            <span className=" font-medium text-[#0c1524]">Back</span>
-          </button>
+          <GlassButtonGroup material="clear" aria-label="Navigation">
+            <GlassButtonGroupItem
+              reveal="Back"
+              onClick={handleBack}
+              aria-label="Go back"
+            >
+              <ArrowLeft className="w-4 h-4" strokeWidth={2.2} />
+            </GlassButtonGroupItem>
+          </GlassButtonGroup>
         ) : (
           <div />
         )}
@@ -144,17 +163,17 @@ const Index = () => {
                       letterSpacing: '-0.06em',
                     }}
                   >
-                    <span className="text-[#0c1524] block">
+                    <span className="text-white block">
                       <FlipWordsDemo />
                     </span>
-                    <span className="text-[#667085] block font-normal sm:font-medium">
+                    <span className="text-white/65 block font-normal sm:font-medium">
                       and anonymously
                     </span>
                   </h1>
 
                   {/* Gap to Body */}
                   <p
-                    className="mt-5 sm:mt-6 font-sans font-normal text-[#475467] text-center max-w-[480px] mx-auto leading-relaxed px-2"
+                    className="mt-5 sm:mt-6 font-sans font-normal text-white/75 text-center max-w-[480px] mx-auto leading-relaxed px-2"
                     style={{
                       fontSize: 'clamp(14px, 1.2vw, 17px)',
                       letterSpacing: '-0.02em',
@@ -179,18 +198,18 @@ const Index = () => {
                 className="w-full flex flex-col items-center text-center"
               >
                 <div className="select-none">
-                  <p className="font-sans font-normal text-[#667085] text-base sm:text-lg tracking-[-0.01em]">
+                  <p className="font-sans font-normal text-white/65 text-base sm:text-lg tracking-[-0.01em]">
                     Good to see you,
                   </p>
                   <h2
-                    className="mt-1 font-sans font-medium text-[#0c1524] tracking-[-0.05em] leading-tight"
+                    className="mt-1 font-sans font-medium text-white tracking-[-0.05em] leading-tight"
                     style={{
                       fontSize: 'clamp(40px, 5.2vw, 68px)',
                     }}
                   >
                     {username}
                   </h2>
-                  <p className="mt-2 font-sans font-normal text-[#667085] text-sm sm:text-base tracking-[-0.01em]">
+                  <p className="mt-2 font-sans font-normal text-white/65 text-sm sm:text-base tracking-[-0.01em]">
                     What would you like to do today?
                   </p>
                 </div>

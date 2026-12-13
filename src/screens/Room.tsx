@@ -8,8 +8,7 @@ import { MessageBubble } from '@/components/shareroom/MessageBubble';
 import { ChatInput } from '@/components/shareroom/ChatInput';
 import { FakeScreen } from '@/components/shareroom/FakeScreen';
 import { ParticipantsList } from '@/components/shareroom/ParticipantsList';
-import { Loader2, AlertCircle, EyeOff } from 'lucide-react';
-import { LoaderOne } from '@/components/ui/loader';
+import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const Room = () => {
@@ -123,15 +122,8 @@ const Room = () => {
     );
   }
 
-  // Loading state - also wait for access check
-  if (loading || !accessChecked) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-mono-0">
-        <div className="flex items-center justify-center">
-          <LoaderOne className="text-mono-600 scale-[2]" />
-        </div>
-      </div>
-    );
+  if (!username || !accessChecked) {
+    return null;
   }
 
   // Error state
@@ -152,24 +144,25 @@ const Room = () => {
     );
   }
 
-  if (!room) return null;
-
   return (
-    <div className="min-h-screen w-full bg-[#f8f9fa] relative overflow-hidden">
+    <div className="min-h-screen w-full bg-[#161618] relative overflow-hidden chatroom-geist">
       {/* Your Content Here */}
       <div className="h-screen flex flex-col relative z-10">
         {/* Header */}
         <RoomHeader
-          roomCode={room.code}
-          roomName={room.name}
-          isLocked={room.is_locked}
+          roomCode={room?.code || (code ? code.toUpperCase() : '')}
+          roomName={room?.name || `${username}'s Room`}
+          isLocked={room?.is_locked ?? false}
           isHost={isHost}
           participantCount={participants.length}
           participants={participants}
+          currentUserId={participant?.id ?? null}
+          hostFingerprint={room?.host_fingerprint ?? ''}
           theme={theme}
           onBack={handleBack}
           onToggleLock={toggleLock}
           onToggleTheme={toggleTheme}
+          onKickUser={(id) => kickUser(id, true)}
         />
 
         {/* Main content area with max-width */}
@@ -186,7 +179,7 @@ const Room = () => {
           >
             <div className="max-w-[95%] sm:max-w-[780px] mx-auto w-full px-2 sm:px-4 py-2 sm:py-4">
               <div className="flex flex-col">
-                {messages.length === 0 && (
+                {!loading && messages.length === 0 && (
                   <div className="text-center py-8 sm:py-12 text-mono-500">
                     <p className="text-sm">No messages yet. Start the conversation!</p>
                   </div>

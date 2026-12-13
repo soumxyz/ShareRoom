@@ -1,9 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
+import { SmoothTextarea } from '@/components/ui/smooth-input';
 import { Code, X, ArrowUp, Plus, Paperclip, Image as ImageIcon, Smile } from 'lucide-react';
 import { LoaderOne } from '@/components/ui/loader';
+import { cn } from '@/lib/utils';
 import { toast } from '@/hooks/use-toast';
 
 interface ChatInputProps {
@@ -129,24 +130,18 @@ export const ChatInput = ({
         <div 
           className={`fixed top-[84px] left-1/2 transform -translate-x-1/2 z-[9999] transition-all duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${showCodePopup ? 'translate-y-0 opacity-100 scale-100' : '-translate-y-8 opacity-0 scale-95 pointer-events-none'}`}
         >
-          <div className="bg-white/80 backdrop-blur-xl supports-[backdrop-filter]:bg-white/60 text-[#1D1D1F] border border-black/[0.04] px-[20px] py-[10px] rounded-full text-[14px] shadow-[0_8px_32px_rgba(0,0,0,0.12)] flex items-center gap-[8px]" style={{ fontWeight: 500 }}>
-            <Code className={`w-[18px] h-[18px] ${codeMode ? 'text-[#34C759]' : 'text-[#86868B]'}`} strokeWidth={2.5} />
-            <span style={{ letterSpacing: '-0.01em' }}>{codeMode ? 'Code Mode ON' : 'Code Mode OFF'}</span>
+          <div
+            className="rounded-full bg-[#2b2b30]/80 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.14] shadow-[0_8px_28px_rgba(0,0,0,0.35)] px-[20px] py-[10px] text-[14px] text-white flex items-center gap-[8px]"
+            style={{
+              fontWeight: 500,
+              fontFamily: 'var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif',
+            }}
+          >
+            <Code className={`w-[18px] h-[18px] relative z-10 ${codeMode ? 'text-violet-200' : 'text-white/60'}`} strokeWidth={2.5} />
+            <span className="relative z-10" style={{ letterSpacing: '-0.01em' }}>{codeMode ? 'Code Mode ON' : 'Code Mode OFF'}</span>
           </div>
         </div>,
         document.body
-      )}
-
-      {/* Reply indicator */}
-      {replyTo && (
-        <div className="indicator-bar justify-between mb-2">
-          <span className="text-xs text-mono-500 truncate mr-2">
-            Replying to <span className="font-medium text-mono-700">{replyTo.username}</span>
-          </span>
-          <Button size="sm" variant="ghost" onClick={onCancelReply} className="h-6 w-6 p-0 icon-btn shrink-0">
-            <X className="w-3.5 h-3.5" />
-          </Button>
-        </div>
       )}
 
       {/* File send progress indicator */}
@@ -164,7 +159,7 @@ export const ChatInput = ({
           {/* Progress bar */}
           <div className="w-full h-1 bg-white/20 rounded-full overflow-hidden">
             <div
-              className="h-full bg-green-400 rounded-full transition-all duration-150 ease-out"
+              className="h-full bg-violet-300 rounded-full transition-all duration-150 ease-out"
               style={{ width: `${fileProgress}%` }}
             />
           </div>
@@ -192,57 +187,94 @@ export const ChatInput = ({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".txt,.java,.c,.py,.cpp,.zip,.pdf,.jpg,.jpeg,.png,.gif,.webp,.ipynb,.pptx,.docx"
           onChange={handleFileChange}
           className="hidden"
         />
 
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
           onClick={() => fileInputRef.current?.click()}
           disabled={disabled || isSendingFile}
-          className="shrink-0 h-[46px] w-[46px] rounded-full bg-white shadow-sm border border-black/5 hover:bg-gray-50 text-gray-800 disabled:opacity-50"
+          aria-label="Attach file"
+          className="shrink-0 h-[46px] w-[46px] rounded-full bg-white/[0.06] hover:bg-white/[0.11] active:scale-95 backdrop-blur-2xl backdrop-saturate-150 border border-white/[0.11] shadow-[0_8px_28px_rgba(0,0,0,0.35)] text-white flex items-center justify-center transition-colors duration-200 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
         >
-          <Plus className="w-5 h-5" strokeWidth={2.5} />
-        </Button>
+          <Plus className="w-5 h-5 text-white" strokeWidth={2.2} />
+        </button>
 
         <form onSubmit={handleSubmit} className="flex-1 flex items-end gap-3 min-w-0">
-          <div className={`flex-1 flex items-center min-w-0 bg-white shadow-sm border border-black/5 transition-all duration-300 ${isExpanded ? 'rounded-[1.5rem]' : 'rounded-full'}`}>
-            <Textarea
-              ref={textareaRef}
-              value={message}
-              onChange={(e) => { setMessage(e.target.value); resizeTextarea(); }}
-              onKeyDown={handleKeyDown}
-              onPaste={handlePaste}
-              placeholder="Message..."
-              disabled={disabled || isSendingFile}
-              className={`flex-1 min-h-[46px] max-h-[160px] py-[13px] pl-5 pr-2 resize-none bg-transparent text-gray-900 caret-blue-500 placeholder:text-gray-400 focus-visible:ring-0 focus-visible:ring-offset-0 border-0 text-[15px] leading-5 overflow-hidden ${codeMode ? 'font-mono' : ''}`}
-              rows={1}
-              style={{ WebkitAppearance: 'none', height: 'auto' }}
-            />
-            <div className="flex items-center pr-3 py-2 shrink-0">
-              <Button 
-                type="button" 
-                variant="ghost" 
-                size="icon" 
-                className={`h-8 w-8 rounded-full transition-colors ${codeMode ? 'text-[#34C759] hover:text-[#2DB34E] hover:bg-green-50' : 'text-gray-400 hover:text-gray-700 hover:bg-gray-100'}`} 
-                onClick={() => setCodeMode(!codeMode)}
-              >
-                <Code className="w-5 h-5" strokeWidth={2.5} />
-              </Button>
+          <div
+            className={cn(
+              'flex-1 flex flex-col min-w-0 backdrop-blur-2xl backdrop-saturate-150 border shadow-[0_8px_28px_rgba(0,0,0,0.35)] transition-colors duration-200',
+              codeMode
+                ? 'border-violet-300/25 bg-violet-300/[0.08] hover:bg-violet-300/[0.11] focus-within:bg-violet-300/[0.13] focus-within:border-violet-200/35'
+                : 'bg-white/[0.06] hover:bg-white/[0.08] focus-within:bg-white/[0.10] border-white/[0.11] focus-within:border-white/20',
+              replyTo || isExpanded ? 'rounded-[22px]' : 'rounded-full'
+            )}
+          >
+            {replyTo && (
+              <div className="w-full px-2 pt-2 pb-0.5 relative z-10">
+                <div className="flex items-center justify-between gap-2 rounded-[14px] bg-white/[0.05] border border-white/[0.08] border-l-[3px] border-l-violet-300 px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[12px] font-semibold text-violet-200 truncate leading-tight">
+                      {replyTo.username}
+                    </div>
+                    <div className="text-[12px] text-white/65 truncate mt-0.5 leading-snug">
+                      {replyTo.content || 'Attachment'}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={onCancelReply}
+                    aria-label="Cancel reply"
+                    className="h-6 w-6 rounded-full bg-white/10 hover:bg-white/20 text-white/70 hover:text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="w-full flex items-center min-w-0">
+              <SmoothTextarea
+                ref={textareaRef}
+                value={message}
+                onChange={(e) => { setMessage(e.target.value); resizeTextarea(); }}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                placeholder={codeMode ? 'Paste or write code...' : 'Message...'}
+                disabled={disabled || isSendingFile}
+                className={cn(
+                  'flex-1 relative z-10 min-h-[46px] max-h-[160px] py-[13px] pl-5 pr-2 resize-none bg-transparent text-white outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0 border-0 text-[15px] leading-5',
+                  isExpanded ? 'overflow-y-auto' : 'overflow-hidden',
+                  codeMode
+                    ? 'font-mono placeholder:font-mono placeholder:text-violet-200/50'
+                    : 'placeholder:text-white/45'
+                )}
+                rows={1}
+                style={{ WebkitAppearance: 'none', height: 'auto' }}
+              />
+              <div className="flex items-center pr-3 py-2 shrink-0 relative z-10">
+                <Button 
+                  type="button" 
+                  variant="ghost" 
+                  size="icon" 
+                  className={`h-8 w-8 rounded-full transition-colors ${codeMode ? 'text-violet-200 hover:text-violet-100 hover:bg-violet-300/15' : 'text-white/55 hover:text-white hover:bg-white/10'}`} 
+                  onClick={() => setCodeMode(!codeMode)}
+                >
+                  <Code className="w-5 h-5" strokeWidth={2.2} />
+                </Button>
+              </div>
             </div>
           </div>
 
-          <Button
+          <button
             type="submit"
-            size="icon"
             disabled={disabled || isSendingFile || (!message.trim() && !pastedImage) || sending}
-            className="shrink-0 bg-[#34C759] hover:bg-[#2DB34E] text-white h-[46px] w-[46px] rounded-full shadow-sm border border-black/5 disabled:opacity-40"
+            aria-label="Send message"
+            className="shrink-0 h-[46px] w-[46px] rounded-full bg-[#8B5CF6]/75 hover:bg-[#8B5CF6]/90 active:scale-95 backdrop-blur-2xl backdrop-saturate-150 border border-violet-300/40 shadow-[0_8px_24px_rgba(0,0,0,0.35)] text-white flex items-center justify-center transition-colors duration-200 disabled:opacity-75 disabled:hover:bg-[#8B5CF6]/75 cursor-pointer disabled:cursor-not-allowed"
           >
-            {sending || isSendingFile ? <LoaderOne className="text-white h-5 w-5" /> : <ArrowUp className="w-6 h-6" strokeWidth={2.5} />}
-          </Button>
+            {sending || isSendingFile ? <LoaderOne className="text-white h-5 w-5" /> : <ArrowUp className="w-5 h-5 text-white" strokeWidth={2.4} />}
+          </button>
         </form>
       </div>
     </div>

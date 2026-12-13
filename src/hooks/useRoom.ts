@@ -54,14 +54,37 @@ export const useRoom = (roomCode: string | null, username: string | null) => {
   useEffect(() => { roomRef.current = room; }, [room]);
   useEffect(() => { participantRef.current = participant; }, [participant]);
 
-  // Initialize fingerprint
+  // Initialize fingerprint (and hydrate freshly-created room if cached)
   useEffect(() => {
     let cancelled = false;
+
+    if (roomCode && typeof window !== 'undefined') {
+      try {
+        const key = `shareroom_room_${roomCode.toUpperCase()}`;
+        const cached = sessionStorage.getItem(key);
+        if (cached) {
+          sessionStorage.removeItem(key);
+          const parsed = JSON.parse(cached) as { room?: Room; fingerprint?: string };
+          if (parsed.room) {
+            setRoom(parsed.room);
+            if (parsed.fingerprint) {
+              setFingerprint(parsed.fingerprint);
+              setIsHost(parsed.room.host_fingerprint === parsed.fingerprint);
+              setLoading(false);
+              return () => { cancelled = true; };
+            }
+          }
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
+
     getFingerprint().then((fp) => {
       if (!cancelled) setFingerprint(fp);
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [roomCode]);
 
   // Main data loading
   const loadData = useCallback(async () => {
@@ -110,6 +133,12 @@ export const useRoom = (roomCode: string | null, username: string | null) => {
         .eq('room_id', roomData.id)
         .eq('fingerprint', fingerprint)
         .maybeSingle();
+
+      if (existingParticipant?.is_banned) {
+        setError('You have been kicked from this room');
+        setLoading(false);
+        return;
+      }
 
       if (existingParticipant) {
         // Update username if changed
@@ -217,6 +246,15 @@ export const useRoom = (roomCode: string | null, username: string | null) => {
                 if (updatedMe.is_banned) {
                   setError('You have been kicked/banned from this room.');
                 }
+              } else {
+                const { data: selfRow } = await supabase
+                  .from('room_participants')
+                  .select('is_banned')
+                  .eq('id', me.id)
+                  .maybeSingle();
+                if (!selfRow || selfRow.is_banned) {
+                  setError('You have been kicked from this room.');
+                }
               }
             }
           }
@@ -291,7 +329,7 @@ export const useRoom = (roomCode: string | null, username: string | null) => {
 
     onProgress?.(95);
 
-    await supabase.from('messages').insert({
+    const { error: insertError } = await supabase.from('messages').insert({
       room_id: room.id,
       participant_id: participant.id,
       username: participant.username,
@@ -299,9 +337,18 @@ export const useRoom = (roomCode: string | null, username: string | null) => {
       message_type: 'file',
       file_url: fileDataUrl,
       file_name: file.name,
-      file_type: file.type,
+      file_type: file.type || 'application/octet-stream',
       is_system: false,
     });
+
+    if (insertError) {
+      toast({
+        title: 'Upload failed',
+        description: insertError.message || 'Could not upload file',
+        variant: 'destructive',
+      });
+      return;
+    }
 
     onProgress?.(100);
   };
@@ -352,6 +399,8 @@ export const useRoom = (roomCode: string | null, username: string | null) => {
       .from('room_participants')
       .update({ is_banned: true })
       .eq('id', participantId);
+
+    setParticipants((prev) => prev.filter((p) => p.id !== participantId));
 
     if (ban) {
       // Add to banned fingerprints
